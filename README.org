@@ -1,0 +1,27 @@
+#+TITLE: WaveDrop
+#+AUTHOR: Andrey Pudov
+
+WaveDrop transfers data between two devices through a web page, using light
+and sound instead of a network. One device encodes data into an animated
+pattern on its screen or into tones from its speaker; the other device
+decodes it with its camera or microphone.
+
+* Status
+
+Early prototype. The architecture and approach are still being designed.
+
+* Channels
+
+| Channel | Sender  | Receiver   |
+|---------+---------+------------|
+| Screen  | Display | Camera     |
+| Sound   | Speaker | Microphone |
+
+* Documentation
+
+- [[file:docs/ARCHITECTURE.org][Architecture]]: how WaveDrop is designed.
+- [[file:docs/DEVELOPMENT.org][Development]]: how to build, run and test it.
+
+* License
+
+WaveDrop is licensed under the [[file:LICENSE][Apache License 2.0]].

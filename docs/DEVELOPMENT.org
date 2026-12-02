@@ -1,0 +1,43 @@
+#+TITLE: WaveDrop Development
+
+WaveDrop is a Next.js + TypeScript app exported as a fully static site and
+hosted on GitHub Pages. There is no server; everything runs in the browser.
+
+* Requirements
+
+- Node.js 24 (see =.nvmrc=)
+
+* Commands
+
+| Command             | Purpose                                   |
+|---------------------+-------------------------------------------|
+| =npm install=       | Install dependencies                      |
+| =npm run dev=       | Start the dev server on http://localhost:3000 |
+| =npm run build=     | Build the static site into =out/=         |
+| =npm run typecheck= | Run the TypeScript compiler without emitting |
+
+To preview the production build locally:
+
+#+begin_src sh
+npm run build
+npx serve out
+#+end_src
+
+* Deployment
+
+Every push to =master= runs =.github/workflows/deploy.yml=, which builds the
+site and publishes =out/= to GitHub Pages. The workflow reads the site's base
+path from =actions/configure-pages= and passes it to the build as
+=PAGES_BASE_PATH=, so the app works under =https://<user>.github.io/<repo>/=.
+
+One-time setup in the GitHub repository: /Settings → Pages → Build and
+deployment → Source/ must be set to /GitHub Actions/.
+
+* Layout
+
+| Path                   | Contents                                  |
+|------------------------+-------------------------------------------|
+| =src/app/=             | Next.js App Router pages and global styles |
+| =src/components/=      | React components                          |
+| =src/lib/=             | Framework-independent logic               |
+| =.github/workflows/=   | CI and deployment                         |
