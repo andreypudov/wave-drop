@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" width="980" height="440" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <style>
+    .bg { fill: #f6f7f9; stroke: #e2e5ea; }
+    .box { fill: #ffffff; stroke: #c8cdd5; }
+    .core { fill: #eef3fe; stroke: #2563eb; }
+    .zone { fill: none; stroke: #2563eb; stroke-dasharray: 5 5; opacity: 0.6; }
+    .arrow { stroke: #5b6270; stroke-width: 1.5; fill: none; marker-end: url(#head); }
+    .light { stroke: #2563eb; stroke-width: 2; fill: none; stroke-dasharray: 2 6; stroke-linecap: round; marker-end: url(#headAccent); }
+    .head { fill: #5b6270; }
+    .headAccent { fill: #2563eb; }
+    .h { fill: #12151a; font-size: 18px; font-weight: 650; }
+    .t { fill: #12151a; font-size: 14px; font-weight: 600; }
+    .s { fill: #5b6270; font-size: 12px; }
+    .a { fill: #2563eb; font-size: 12px; font-weight: 600; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0e1014; stroke: #272c36; }
+      .box { fill: #161920; stroke: #3a414f; }
+      .core { fill: #15233d; stroke: #6ea8ff; }
+      .zone { stroke: #6ea8ff; }
+      .arrow { stroke: #9aa1ad; }
+      .head { fill: #9aa1ad; }
+      .light { stroke: #6ea8ff; }
+      .headAccent, .a { fill: #6ea8ff; }
+      .h, .t { fill: #e7e9ed; }
+      .s { fill: #9aa1ad; }
+    }
+  </style>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="headAccent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="headAccent" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+
+  <rect class="bg" x="0.5" y="0.5" width="979" height="439" rx="18"/>
+
+  <text class="h" x="32" y="44">Sender</text>
+  <text class="h" x="32" y="264">Receiver</text>
+
+  <rect class="zone" x="166" y="60" width="430" height="350" rx="14"/>
+  <text class="a" x="180" y="424">Shared protocol core — reused by the audio channel</text>
+
+  <!-- Sender row -->
+  <rect class="box" x="32" y="70" width="118" height="72" rx="10"/>
+  <text class="t" x="46" y="100">File</text>
+  <text class="s" x="46" y="120">name, bytes</text>
+
+  <rect class="core" x="182" y="70" width="124" height="72" rx="10"/>
+  <text class="t" x="196" y="100">Split</text>
+  <text class="s" x="196" y="120">K blocks</text>
+
+  <rect class="core" x="326" y="70" width="124" height="72" rx="10"/>
+  <text class="t" x="340" y="100">Fountain</text>
+  <text class="s" x="340" y="120">endless packets</text>
+
+  <rect class="core" x="470" y="70" width="112" height="72" rx="10"/>
+  <text class="t" x="484" y="100">Packet</text>
+  <text class="s" x="484" y="120">header, CRC, RS</text>
+
+  <rect class="box" x="612" y="70" width="140" height="72" rx="10"/>
+  <text class="t" x="626" y="100">Frame renderer</text>
+  <text class="s" x="626" y="120">bits → dots</text>
+
+  <rect class="box" x="782" y="70" width="166" height="72" rx="10"/>
+  <text class="t" x="796" y="100">Screen</text>
+  <text class="s" x="796" y="120">~10 frames / second</text>
+
+  <path class="arrow" d="M150 106H180"/>
+  <path class="arrow" d="M306 106H324"/>
+  <path class="arrow" d="M450 106H468"/>
+  <path class="arrow" d="M582 106H610"/>
+  <path class="arrow" d="M752 106H780"/>
+
+  <!-- Light link -->
+  <path class="light" d="M865 146V282"/>
+  <text class="a" x="876" y="218">light</text>
+
+  <!-- Receiver row (right to left) -->
+  <rect class="box" x="782" y="290" width="166" height="72" rx="10"/>
+  <text class="t" x="796" y="320">Camera</text>
+  <text class="s" x="796" y="340">rear, 30 fps</text>
+
+  <rect class="box" x="612" y="290" width="140" height="72" rx="10"/>
+  <text class="t" x="626" y="320">Frame decoder</text>
+  <text class="s" x="626" y="340">markers → dots → bits</text>
+
+  <rect class="core" x="470" y="290" width="112" height="72" rx="10"/>
+  <text class="t" x="484" y="320">Packet</text>
+  <text class="s" x="484" y="340">RS fix, CRC</text>
+
+  <rect class="core" x="326" y="290" width="124" height="72" rx="10"/>
+  <text class="t" x="340" y="320">Fountain</text>
+  <text class="s" x="340" y="340">any ~1.05 × K</text>
+
+  <rect class="core" x="182" y="290" width="124" height="72" rx="10"/>
+  <text class="t" x="196" y="320">Verify</text>
+  <text class="s" x="196" y="340">SHA-256</text>
+
+  <rect class="box" x="32" y="290" width="118" height="72" rx="10"/>
+  <text class="t" x="46" y="320">File</text>
+  <text class="s" x="46" y="340">download</text>
+
+  <path class="arrow" d="M782 326H754"/>
+  <path class="arrow" d="M612 326H584"/>
+  <path class="arrow" d="M470 326H452"/>
+  <path class="arrow" d="M326 326H308"/>
+  <path class="arrow" d="M182 326H152"/>
+
+  <text class="s" x="626" y="384">runs in a Web Worker</text>
+</svg>

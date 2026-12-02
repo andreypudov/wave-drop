@@ -20,6 +20,7 @@ Early prototype. The architecture and approach are still being designed.
 * Documentation
 
 - [[file:docs/ARCHITECTURE.org][Architecture]]: how WaveDrop is designed.
+- [[file:docs/VISUAL-TRANSFER.org][Visual transfer plan]]: how screen-to-camera transfer works and the build phases.
 - [[file:docs/DEVELOPMENT.org][Development]]: how to build, run and test it.
 
 * License

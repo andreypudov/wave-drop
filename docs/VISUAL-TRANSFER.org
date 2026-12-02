@@ -1,0 +1,291 @@
+#+TITLE: Visual Transfer Plan
+
+How WaveDrop sends a file from one device's screen to another device's
+camera, and the order in which we build it.
+
+* Overview
+
+[[file:images/visual-pipeline.svg]]
+
+The sender splits the file into blocks, turns them into an endless stream of
+packets with a fountain code, draws each packet as a frame of dots, and shows
+the frames on screen. The receiver films the screen, finds and reads each
+frame, throws away frames that fail their checksum, and rebuilds the file once
+it has collected enough packets.
+
+The highlighted middle of the pipeline knows nothing about screens or cameras.
+The audio channel will reuse it unchanged and only replace the two ends.
+
+* Key decisions
+
+** Data flows one way, so use a fountain code
+
+The receiver cannot ask the sender to repeat a missed frame. Instead, the file
+is cut into K blocks and the sender produces an unlimited number of encoded
+packets, each a combination of some blocks. The receiver can rebuild the file
+from /any/ set of about 1.05 × K packets. This means:
+
+- missed, blurred or half-captured frames cost nothing except time;
+- the receiver can start filming in the middle of the stream;
+- there is no handshake, so both devices only need the web page.
+
+Start with LT codes in TypeScript (simple, about 200 lines). Move to RaptorQ
+(the =raptorq= Rust crate compiled to WebAssembly) if the overhead matters.
+
+** Packet layout
+
+| Field        | Size     | Purpose                                         |
+|--------------+----------+-------------------------------------------------|
+| Session ID   | 4 bytes  | Ignore frames from a different transfer         |
+| Packet index | 4 bytes  | Seed that tells the fountain decoder which blocks were combined |
+| K            | 4 bytes  | Number of source blocks                         |
+| File size    | 4 bytes  | Trim padding from the last block                |
+| Payload      | variable | Encoded block                                   |
+| CRC32        | 4 bytes  | Reject corrupted packets                        |
+
+Every 16th packet is a metadata packet carrying the file name, MIME type and
+SHA-256, so a receiver that starts late still learns them.
+
+Each packet is protected with Reed-Solomon error correction, sized to fix
+about 10–15% wrong bytes. Without it, one misread dot would discard the whole
+frame.
+
+** One packet per frame
+
+Every frame is self-contained: it carries exactly one packet and needs no
+earlier frame to decode. This keeps the receiver simple and makes dropped
+frames harmless.
+
+* Frame design
+
+[[file:images/frame-layout.svg]]
+
+The frame is a square grid of cells:
+
+- *Finder markers* in three corners locate the code and give its orientation.
+- An *alignment marker* in the fourth corner lets the receiver correct for a
+  tilted camera with a perspective transform.
+- *Format info* next to the finders stores the grid size, colour mode and
+  frame number, repeated so that one smudge cannot lose it.
+- *Data dots* carry the packet: dot present is 1, absent is 0.
+- A *quiet zone* of two empty cells separates the code from its surroundings.
+
+The code is always drawn as dark dots on a white panel, whatever the page
+theme. A bright panel gives the camera more light and a stable exposure.
+
+** Why dots instead of squares
+
+Round dots with a gap between them look better and decode better. Camera blur
+and screen glow make neighbouring cells bleed into each other; the gap keeps
+each dot separate, and the receiver samples only the centre of each cell. It
+also reduces moiré, the wavy interference pattern you get when filming a pixel
+grid.
+
+** Lessons from Apple's pairing codes
+
+Apple uses camera-read visual codes in several places. Apple has not published
+how they encode data, so the points below are based on how they behave, not on
+a specification.
+
+- *Apple Watch pairing* shows an animated cloud of particles that the iPhone
+  camera reads.
+- *Quick Start* (setting up a new iPhone from an old one) shows a similar
+  swirling sphere on the new device.
+- *App Clip Codes* are circular codes with data in coloured arc segments
+  around a ring.
+
+All three carry only a small amount of data: an identifier or key to start a
+Bluetooth or Wi-Fi connection, which then does the real transfer. With a tiny
+payload, the code can spend most of its area on animation and redundancy and
+still decode reliably.
+
+WaveDrop is the opposite case: the screen /is/ the data link, so every cell
+must carry data. We therefore keep a dense grid for the payload and borrow
+Apple's polish around it:
+
+- rounded finder markers in the accent colour, round data dots;
+- a progress ring drawn around the code on the sender (it carries no data);
+- an idle animation (particles drifting into a grid) before the transfer
+  starts and a short "done" animation at the end;
+- on the receiver, an overlay that snaps to the detected code and fills in as
+  packets arrive.
+
+A decorative, Apple-style circular code is still a good fit for one job: a
+start screen that shows only the session ID and file name before the bulk
+transfer begins. That is optional and comes after the core works.
+
+The finder markers must have strong brightness contrast against white, because
+the receiver searches in grayscale. The accent blue =#2563eb= passes; a pale
+colour would not.
+
+* Screen resolution and size
+
+The two devices can have very different screens and cameras. We do *not* lock
+a pixel resolution. We lock the *logical format* instead: the code is defined
+in cells, and every device draws those cells as large as its screen allows.
+
+** What the receiver needs
+
+The receiver never needs to know the sender's resolution. It finds the
+markers, computes where each cell centre lies in the camera image, and samples
+there. What limits decoding is how many camera pixels fall on each cell: at
+least about 4 across for black-and-white dots, more for grey levels or colour.
+
+So the parameter that matters is the *number of cells across*, not pixels.
+
+** Grid profiles
+
+The sender picks one of a fixed set of grid sizes and writes it into the
+format info, so the receiver adapts automatically.
+
+| Profile | Cells across | Payload per frame | At 10 frames/s | Typical use                |
+|---------+--------------+-------------------+----------------+----------------------------|
+| Low     |           49 | ~200 B            | ~2 KB/s        | Small phone, poor light    |
+| Medium  |           81 | ~550 B            | ~5 KB/s        | Phone to phone             |
+| High    |          121 | ~1.2 KB           | ~12 KB/s       | Laptop or tablet to phone  |
+| Max     |          161 | ~2.2 KB           | ~22 KB/s       | Large monitor, steady hand |
+
+Payload figures assume one bit per cell, about 10% of cells for markers and
+format info, and 25% Reed-Solomon overhead.
+
+** How the sender draws a profile
+
+1. Take the largest square that fits the viewport.
+2. Convert it to device pixels with =devicePixelRatio=.
+3. Divide by the number of cells plus the quiet zone and round *down* to a
+   whole number of device pixels per cell, so dot edges stay sharp.
+4. Size the canvas in device pixels and centre it.
+
+Recompute on resize and orientation change. The receiver does not care,
+because each frame describes itself.
+
+** Choosing the profile
+
+- *Auto* (default): pick from the code's on-screen size in CSS pixels. Below
+  480 px use Medium, below 900 px use High, otherwise Max.
+- *Manual*: a density control on the sender (Low / Medium / High / Max).
+- *Receiver hint*: if the receiver finds the markers but most packets fail
+  their checksum, it shows "Code too dense: lower the density on the sender".
+
+Because data flows one way, the sender cannot learn this automatically. A
+later improvement could close the loop: the receiver shows a small feedback
+code on its own screen, which the sender reads with its front camera.
+
+** What we do lock
+
+| What                | Lock?   | How                                                        |
+|---------------------+---------+------------------------------------------------------------|
+| Pixel resolution    | No      | Grid profiles in cells, drawn at each screen's size        |
+| Screen awake        | Yes     | Screen Wake Lock API while sending                         |
+| Page scroll / zoom  | Yes     | Fullscreen overlay; =touch-action: none= on the code       |
+| Orientation         | Try     | =screen.orientation.lock()= in fullscreen (Android only); the code is square and the markers handle rotation anyway |
+| Frame timing        | Yes     | Hold each frame for a fixed time measured with =requestAnimationFrame= timestamps, not a fixed number of display refreshes, so 60 Hz and 120 Hz screens behave the same |
+| Brightness          | No      | Not available to web pages; show a hint to turn it up      |
+
+On iPhone, Safari cannot make arbitrary elements fullscreen, so the sender
+view is a fixed-position overlay covering the viewport instead.
+
+* Receiver pipeline
+
+1. Open the rear camera with =getUserMedia({ video: { facingMode:
+   "environment", width: 1920 } })=. Ask for continuous focus where supported.
+2. For each new camera frame (=requestVideoFrameCallback=), create an
+   =ImageBitmap= and transfer it to a Web Worker.
+3. In the worker:
+   1. convert to grayscale;
+   2. find the three finder markers and the alignment marker;
+   3. compute the perspective transform from code coordinates to image
+      coordinates;
+   4. read the format info;
+   5. sample every cell centre and decide dot or no dot by comparing it with
+      nearby cells, not with one global threshold, so uneven lighting and
+      glare do not break it;
+   6. turn the bits into bytes, apply Reed-Solomon, check the CRC.
+4. Pass good packets back to the main thread and into the fountain decoder.
+5. When the file is complete, check its SHA-256 and offer it for download.
+
+* UI
+
+- A *Send / Receive* switch at the top of the page.
+- *Send*: the existing channel picker and drop zone, then a "Start" button that
+  opens the fullscreen sender view with the code, a progress ring and a
+  density control.
+- *Receive*: a camera preview with a framing guide, an overlay on the detected
+  code, progress, current speed and a download button when done.
+
+* Phases
+
+** Phase 1: working transfer with QR codes
+
+Goal: prove the whole flow end to end with off-the-shelf parts.
+
+- Send / Receive switch and both views.
+- Protocol: packet layout, CRC32, metadata packets.
+- LT fountain encoder and decoder.
+- Frames rendered as QR codes (=qrcode= library), read with =zxing-wasm=.
+  The browser's =BarcodeDetector= is not used because iPhone Safari lacks it.
+- Unit tests with Vitest for the protocol and fountain code.
+
+Expected speed: 3–10 KB/s.
+
+** Phase 2: custom dot grid
+
+Goal: replace QR with the frame design above.
+
+- Frame renderer with grid profiles and device-pixel snapping.
+- Marker detection, perspective transform and sampling in a Web Worker.
+- Reed-Solomon in the packet layer.
+- Density control and receiver hint.
+- Loopback test: render a frame, distort it (tilt, blur, noise, brightness
+  gradient, mixed frames), decode it, all in CI.
+
+Expected speed: 10–30 KB/s.
+
+** Phase 3: more bits per cell
+
+- Four grey levels or four to eight colours per dot (2–3 bits per cell).
+- A short calibration frame at the start so the receiver learns how this
+  screen's colours look through this camera.
+- Higher frame rates where the camera keeps up.
+
+Expected speed: 30–100 KB/s.
+
+** Phase 4: performance and polish
+
+- Profile the worker; move pixel work to WebGL or WebGPU and number crunching
+  (Reed-Solomon, fountain decoding) to WebAssembly where it helps.
+- Animations: idle particles, progress ring, completion.
+- Optional Apple-style start screen.
+
+* Code layout
+
+| Path                                | Contents                                  |
+|-------------------------------------+-------------------------------------------|
+| =src/lib/protocol/=                 | Packet layout, CRC32, Reed-Solomon         |
+| =src/lib/fountain/=                 | LT encoder and decoder                    |
+| =src/lib/visual/encoder.ts=         | Packet to frame bits, grid profiles       |
+| =src/lib/visual/renderer.ts=        | Frame bits to canvas                      |
+| =src/lib/visual/decoder.ts=         | Camera image to packet bytes              |
+| =src/workers/visualDecoder.worker.ts= | Runs the decoder off the main thread    |
+| =src/components/SendView/=          | Fullscreen sender                         |
+| =src/components/ReceiveView/=       | Camera receiver                           |
+| =test/=                             | Unit and loopback tests                   |
+
+* Risks
+
+| Risk                                   | Mitigation                                         |
+|----------------------------------------+----------------------------------------------------|
+| Camera captures a frame mid-change     | CRC rejects it; fountain code absorbs the loss      |
+| Moiré from filming a pixel grid        | Round dots with gaps; keep 4+ camera pixels per cell |
+| Autofocus or exposure drifts           | Steady bright panel; continuous focus where supported |
+| Glare and uneven light                 | Local thresholding; framing guide on the receiver   |
+| Hand shake                             | Re-detect markers every frame; short exposure      |
+| Very different screen sizes            | Grid profiles and the Auto density setting         |
+
+* Open questions
+
+- Is the receiver allowed to show a feedback code to the sender (two-way
+  mode), or do we keep the transfer strictly one way?
+- What maximum file size should we support? At 10 KB/s, 1 MB takes under two
+  minutes; 10 MB takes about 17.
+- Should the start screen use the Apple-style circular code, or a plain frame?

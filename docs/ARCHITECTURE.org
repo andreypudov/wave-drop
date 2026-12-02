@@ -31,6 +31,9 @@ The user picks how data is transferred:
 Channels are declared in =src/lib/channels.ts=; the UI lists all of them and
 disables those that are not available yet.
 
+The visual channel's design and build phases are in
+[[file:VISUAL-TRANSFER.org][Visual Transfer Plan]].
+
 * Encoder and decoder performance
 
 The encoder and decoder start in TypeScript. WebAssembly is a later
