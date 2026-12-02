@@ -1,3 +1,49 @@
 #+TITLE: WaveDrop Architecture
 
-To be defined.
+* Platform
+
+- Static site built with Next.js (App Router) and exported to plain HTML, CSS
+  and JavaScript. Hosted on GitHub Pages; there is no server.
+- TypeScript 7 (the native compiler). Both =next build= and =npm run typecheck=
+  use it.
+- Must work on desktop and mobile browsers, in light and dark color schemes.
+
+* Styling
+
+- Hand-written CSS only, no CSS framework.
+- One CSS module (=*.module.css=) per component, written with native CSS
+  nesting. Lightning CSS, the compiler Next.js uses, flattens the nesting
+  for older browsers at build time.
+- Design tokens (colors, radii, fonts) live as custom properties in
+  =src/app/globals.css=. Colors use =light-dark()=, so the page follows the
+  browser's color scheme without any JavaScript.
+
+* Channels
+
+The user picks how data is transferred:
+
+| Channel        | Sender          | Receiver   | Status    |
+|----------------+-----------------+------------+-----------|
+| Visual         | Screen          | Camera     | Prototype |
+| Audio          | Speaker         | Microphone | Planned   |
+| Visual + Audio | Screen, speaker | Both       | Planned   |
+
+Channels are declared in =src/lib/channels.ts=; the UI lists all of them and
+disables those that are not available yet.
+
+* Encoder and decoder performance
+
+The encoder and decoder start in TypeScript. WebAssembly is a later
+optimization, applied only to hot loops that profiling identifies.
+
+- The codec is a set of pure functions over =Uint8Array= with no DOM access.
+  A WebAssembly module can then replace any of them behind the same interface.
+- Decoding runs in a Web Worker (audio in an AudioWorklet), so the UI thread
+  never blocks on frame analysis.
+- Likely WebAssembly candidates: Reed-Solomon and fountain-code math, and FFT
+  for audio demodulation.
+- Per-pixel work on camera frames (thresholding, sampling the grid) is often
+  faster on the GPU through WebGL or WebGPU than in WebAssembly. Measure both.
+- Getting frames from the camera is an I/O cost that WebAssembly does not
+  reduce. Use =requestVideoFrameCallback= and read only the region of
+  interest.

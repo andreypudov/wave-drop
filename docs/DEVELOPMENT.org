@@ -37,7 +37,7 @@ deployment → Source/ must be set to /GitHub Actions/.
 
 | Path                   | Contents                                  |
 |------------------------+-------------------------------------------|
-| =src/app/=             | Next.js App Router pages and global styles |
-| =src/components/=      | React components                          |
+| =src/app/=             | Next.js App Router pages and design tokens |
+| =src/components/<Name>/= | A component and its CSS module          |
 | =src/lib/=             | Framework-independent logic               |
 | =.github/workflows/=   | CI and deployment                         |

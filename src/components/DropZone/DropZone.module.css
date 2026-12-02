@@ -1,0 +1,77 @@
+.zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 220px;
+  padding: 2rem 1.5rem;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--transition),
+    background-color var(--transition);
+
+  &:hover,
+  &[data-dragging] {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+
+    & .icon {
+      stroke: var(--color-accent);
+    }
+  }
+
+  &[data-dragging] .icon {
+    transform: translateY(-3px);
+  }
+
+  &:disabled {
+    cursor: progress;
+  }
+
+  @media (width < 40rem) {
+    min-height: 180px;
+  }
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 0.25rem;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke var(--transition),
+    transform var(--transition);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.pointerCoarse {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .pointerFine {
+    display: none;
+  }
+
+  .pointerCoarse {
+    display: inline;
+  }
+}

@@ -1,79 +1,72 @@
 :root {
   color-scheme: light dark;
-  --accent: #3b82f6;
-  --border: #8884;
+
+  --color-bg: light-dark(#f6f7f9, #0e1014);
+  --color-surface: light-dark(#ffffff, #161920);
+  --color-surface-muted: light-dark(#f1f3f6, #1c2029);
+  --color-border: light-dark(#e2e5ea, #272c36);
+  --color-border-strong: light-dark(#c8cdd5, #3a414f);
+  --color-text: light-dark(#12151a, #e7e9ed);
+  --color-text-muted: light-dark(#5b6270, #9aa1ad);
+  --color-accent: light-dark(#2563eb, #6ea8ff);
+  --color-accent-soft: color-mix(in oklab, var(--color-accent) 10%, transparent);
+  --color-danger: light-dark(#d92d20, #f97066);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-sm: 0 1px 2px light-dark(rgb(16 24 40 / 0.05), rgb(0 0 0 / 0.4));
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --transition: 150ms ease;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
-main {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
-}
-
-h1 {
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
   margin: 0;
 }
 
-.subtitle {
-  margin-top: 0.25rem;
-  opacity: 0.7;
+button,
+input {
+  font: inherit;
+  color: inherit;
 }
 
-.dropzone {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  margin: 2rem 0;
-  border: 2px dashed var(--border);
-  border-radius: 12px;
-  cursor: pointer;
-  user-select: none;
-  transition: border-color 0.15s, background-color 0.15s;
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.dropzone:hover,
-.dropzone:focus-visible,
-.dropzone.dragging {
-  border-color: var(--accent);
-  background-color: color-mix(in srgb, var(--accent) 8%, transparent);
-  outline: none;
-}
-
-.info {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.4rem 1.25rem;
-  margin: 0 0 1.5rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.info dt {
-  opacity: 0.7;
-}
-
-.info dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.85em;
-}
-
-.error {
-  color: #ef4444;
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0s;
+  }
 }
